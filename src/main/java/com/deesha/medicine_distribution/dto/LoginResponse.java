@@ -1,13 +1,11 @@
-package com.deesha.medicine_distribution.dto;
-import lombok.Builder;
-import lombok.Data;
-import lombok.Getter;
-import java.time.LocalDateTime;
-import lombok.Data;
 
+package com.deesha.medicine_distribution.dto;
+
+import lombok.Data;
 
 @Data
 public class LoginResponse {
-    String message;
-    Boolean flag;
+    private String message;
+    private Boolean flag;
+    private String role;
 }

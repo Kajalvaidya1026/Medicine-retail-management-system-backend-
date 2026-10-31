@@ -61,6 +61,10 @@ public class UserServiceImpl implements UserService {
 
         loginResponse.setFlag(true);
         loginResponse.setMessage("Login Successful");
+        if (usermodel.getRole() != null) {
+    loginResponse.setRole(usermodel.getRole().getRoleName());
+}
+
 
         return loginResponse;
     }
