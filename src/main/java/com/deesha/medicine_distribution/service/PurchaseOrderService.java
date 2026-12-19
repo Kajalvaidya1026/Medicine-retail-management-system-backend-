@@ -1,4 +1,4 @@
-package com.deesha.medicine_distribution.services;
+package com.deesha.medicine_distribution.service;
 
 import com.deesha.medicine_distribution.dto.PurchaseOrderRequest;
 import com.deesha.medicine_distribution.dto.PurchaseOrderResponse;

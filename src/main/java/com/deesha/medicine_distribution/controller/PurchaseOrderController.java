@@ -3,7 +3,7 @@ package com.deesha.medicine_distribution.controller;
 
 import com.deesha.medicine_distribution.dto.PurchaseOrderRequest;
 import com.deesha.medicine_distribution.dto.PurchaseOrderResponse;
-import com.deesha.medicine_distribution.services.PurchaseOrderService;
+import com.deesha.medicine_distribution.service.PurchaseOrderService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
