@@ -17,7 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/users")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "http://localhost:5175")
 public class UserController {
     Logger logger= LoggerFactory.getLogger(UserController.class);
 

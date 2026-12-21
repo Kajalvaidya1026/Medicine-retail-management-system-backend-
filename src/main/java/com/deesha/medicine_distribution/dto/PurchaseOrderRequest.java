@@ -10,7 +10,10 @@ public class PurchaseOrderRequest {
     private String poNo;
     private LocalDateTime poDate;
 
-    private Long supplierId;
+    private Long quotationId;
+    private String quotationNo;
+
+    private Integer supplierId;
     private String supplierName;
 
     private BigDecimal poGrossAmount;
@@ -26,9 +29,6 @@ public class PurchaseOrderRequest {
     private List<PurchaseOrderDetailRequest> details;
 
     private List<PurchaseOrderTCRequest> termsAndConditions;
-
-
-    // Getters and Setters
 
     public String getPoNo() {
         return poNo;
@@ -46,11 +46,27 @@ public class PurchaseOrderRequest {
         this.poDate = poDate;
     }
 
-    public Long getSupplierId() {
+    public Long getQuotationId() {
+    return quotationId;
+    }
+
+    public void setQuotationId(Long quotationId) {
+        this.quotationId = quotationId;
+    }
+
+    public String getQuotationNo() {
+        return quotationNo;
+    }
+
+    public void setQuotationNo(String quotationNo) {
+        this.quotationNo = quotationNo;
+    }
+
+    public Integer getSupplierId() {
         return supplierId;
     }
 
-    public void setSupplierId(Long supplierId) {
+    public void setSupplierId(Integer supplierId) {
         this.supplierId = supplierId;
     }
 
@@ -134,9 +150,6 @@ public class PurchaseOrderRequest {
             List<PurchaseOrderTCRequest> termsAndConditions) {
         this.termsAndConditions = termsAndConditions;
     }
-
-
-    // Medicine details DTO
 
     public static class PurchaseOrderDetailRequest {
 
@@ -253,9 +266,6 @@ public class PurchaseOrderRequest {
             this.amount = amount;
         }
     }
-
-
-    // Terms and Conditions DTO
 
     public static class PurchaseOrderTCRequest {
 

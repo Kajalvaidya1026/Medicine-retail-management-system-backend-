@@ -14,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/purchase-order")
+@CrossOrigin(origins = "http://localhost:5175")
 public class PurchaseOrderController {
 
     @Autowired

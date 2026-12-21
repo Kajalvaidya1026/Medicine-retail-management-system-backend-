@@ -21,10 +21,16 @@ public class PurchaseOrderMaster {
     private LocalDateTime poDate;
 
     @Column(name = "SupplierID", nullable = false)
-    private Long supplierId;
+    private Integer supplierId;
 
     @Column(name = "SupplierName", length = 255)
     private String supplierName;
+
+    @Column(name = "QuotationID")
+private Long quotationId;
+
+@Column(name = "QuotationNo", length = 50)
+private String quotationNo;
 
     @Column(name = "PO_GrossAmount", precision = 18, scale = 2)
     private BigDecimal poGrossAmount = BigDecimal.ZERO;
@@ -72,7 +78,6 @@ public class PurchaseOrderMaster {
     @Column(name = "DeletedDate")
     private LocalDateTime deletedDate;
 
-
     public Long getPoId() {
         return poId;
     }
@@ -97,11 +102,11 @@ public class PurchaseOrderMaster {
         this.poDate = poDate;
     }
 
-    public Long getSupplierId() {
+    public Integer getSupplierId() {
         return supplierId;
     }
 
-    public void setSupplierId(Long supplierId) {
+    public void setSupplierId(Integer supplierId) {
         this.supplierId = supplierId;
     }
 
@@ -228,4 +233,21 @@ public class PurchaseOrderMaster {
     public void setDeletedDate(LocalDateTime deletedDate) {
         this.deletedDate = deletedDate;
     }
+
+    
+    public Long getQuotationId() {
+    return quotationId;
+}
+
+public void setQuotationId(Long quotationId) {
+    this.quotationId = quotationId;
+}
+
+public String getQuotationNo() {
+    return quotationNo;
+}
+
+public void setQuotationNo(String quotationNo) {
+    this.quotationNo = quotationNo;
+}
 }

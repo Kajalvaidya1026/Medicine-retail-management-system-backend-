@@ -13,6 +13,9 @@ import com.deesha.medicine_distribution.repository.PurchaseOrderMasterRepository
 import com.deesha.medicine_distribution.repository.PurchaseOrderDetailRepository;
 import com.deesha.medicine_distribution.repository.PurchaseOrderTCRepository;
 
+import com.deesha.medicine_distribution.model.Companies;
+import com.deesha.medicine_distribution.repository.CompaniesRepository;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
@@ -29,35 +32,32 @@ import java.util.List;
 @Transactional
 public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
-    // Repository dependencies
     private final PurchaseOrderMasterRepository masterRepository;
     private final PurchaseOrderDetailRepository detailRepository;
     private final PurchaseOrderTCRepository tcRepository;
+    private final CompaniesRepository companiesRepository;
 
-    // JPA EntityManager for refreshing database-generated values
     @PersistenceContext
     private EntityManager entityManager;
 
-    // Constructor injection
-    public PurchaseOrderServiceImpl(
-            PurchaseOrderMasterRepository masterRepository,
-            PurchaseOrderDetailRepository detailRepository,
-            PurchaseOrderTCRepository tcRepository) {
+   public PurchaseOrderServiceImpl(
+        PurchaseOrderMasterRepository masterRepository,
+        PurchaseOrderDetailRepository detailRepository,
+        PurchaseOrderTCRepository tcRepository,
+        CompaniesRepository companiesRepository) {
 
-        this.masterRepository = masterRepository;
-        this.detailRepository = detailRepository;
-        this.tcRepository = tcRepository;
-    }
+    this.masterRepository = masterRepository;
+    this.detailRepository = detailRepository;
+    this.tcRepository = tcRepository;
+    this.companiesRepository = companiesRepository;
+}
 
-    // SAVE PURCHASE ORDER
     @Override
     public PurchaseOrderResponse savePurchaseOrder(
             PurchaseOrderRequest request) {
 
-        // 1. Validate incoming request
         validateRequest(request);
 
-        // 2. Create and populate Purchase Order master
         PurchaseOrderMaster master = new PurchaseOrderMaster();
 
         setMasterFields(master, request);
@@ -67,27 +67,20 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         master.setIsDeleted(false);
         master.setCreatedBy(request.getCreatedBy());
 
-        // 3. Save Purchase Order master
         PurchaseOrderMaster savedMaster =
                 masterRepository.save(master);
 
-        // 4. Flush pending changes to the database
         entityManager.flush();
 
-        // 5. Refresh entity to retrieve database-generated values
         entityManager.refresh(savedMaster);
 
-        // 6. Save medicine details
         saveDetails(savedMaster.getPoId(), request);
 
-        // 7. Save Terms and Conditions
         saveTerms(savedMaster.getPoId(), request);
 
-        // 8. Build and return complete response
         return buildResponse(savedMaster);
     }
 
-    // GET PURCHASE ORDER BY ID
     @Override
     @Transactional(readOnly = true)
     public PurchaseOrderResponse getPurchaseOrderById(Long poId) {
@@ -97,7 +90,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         return buildResponse(master);
     }
 
-    // GET ALL PURCHASE ORDERS
     @Override
     @Transactional(readOnly = true)
     public List<PurchaseOrderResponse> getAllPurchaseOrders() {
@@ -119,7 +111,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         return responses;
     }
 
-    // UPDATE PURCHASE ORDER
     @Override
     public PurchaseOrderResponse updatePurchaseOrder(
             Long poId,
@@ -137,7 +128,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         PurchaseOrderMaster updatedMaster =
                 masterRepository.save(master);
 
-        // Deactivate old medicine details
         List<PurchaseOrderDetail> oldDetails =
                 detailRepository.findByPoId(poId);
 
@@ -148,10 +138,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         detailRepository.saveAll(oldDetails);
 
-        // Save updated medicine details
         saveDetails(poId, request);
 
-        // Replace existing Terms and Conditions
         List<PurchaseOrderTC> oldTerms =
                 tcRepository.findByPoId(poId);
 
@@ -162,20 +150,17 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         return buildResponse(updatedMaster);
     }
 
-    // DELETE PURCHASE ORDER
     @Override
     public void deletePurchaseOrder(Long poId) {
 
         PurchaseOrderMaster master = getActiveMaster(poId);
 
-        // Soft delete master record
         master.setIsActive(false);
         master.setIsDeleted(true);
         master.setDeletedDate(LocalDateTime.now());
 
         masterRepository.save(master);
 
-        // Soft delete medicine details
         List<PurchaseOrderDetail> details =
                 detailRepository.findByPoId(poId);
 
@@ -186,14 +171,12 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         detailRepository.saveAll(details);
 
-        // Delete Terms and Conditions
         List<PurchaseOrderTC> terms =
                 tcRepository.findByPoId(poId);
 
         tcRepository.deleteAll(terms);
     }
 
-    // SET PURCHASE ORDER MASTER FIELDS AND CALCULATE TOTALS
     private void setMasterFields(
             PurchaseOrderMaster master,
             PurchaseOrderRequest request) {
@@ -269,7 +252,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         master.setPoTotalAmount(total);
     }
 
-    // SAVE PURCHASE ORDER MEDICINE DETAILS
     private void saveDetails(
             Long poId,
             PurchaseOrderRequest request) {
@@ -350,7 +332,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         detailRepository.saveAll(details);
     }
 
-    // SAVE TERMS AND CONDITIONS
     private void saveTerms(
             Long poId,
             PurchaseOrderRequest request) {
@@ -377,7 +358,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         tcRepository.saveAll(terms);
     }
 
-    // BUILD PURCHASE ORDER RESPONSE
     private PurchaseOrderResponse buildResponse(
             PurchaseOrderMaster master) {
 
@@ -400,7 +380,6 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         response.setPoRemarks(master.getPoRemarks());
         response.setPoStatus(master.getPoStatus());
 
-        // Map database-generated CreatedDate
         response.setCreatedDate(master.getCreatedDate());
 
         // Fetch active medicine details

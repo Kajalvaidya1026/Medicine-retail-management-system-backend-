@@ -11,7 +11,10 @@ public class PurchaseOrderResponse {
     private String poNo;
     private LocalDateTime poDate;
 
-    private Long supplierId;
+    private Long quotationId;
+    private String quotationNo;
+
+    private Integer supplierId;
     private String supplierName;
 
     private BigDecimal poGrossAmount;
@@ -28,9 +31,6 @@ public class PurchaseOrderResponse {
     private List<PurchaseOrderDetailResponse> details;
 
     private List<PurchaseOrderTCResponse> termsAndConditions;
-
-
-    // Getters and Setters
 
     public Long getPoId() {
         return poId;
@@ -56,11 +56,27 @@ public class PurchaseOrderResponse {
         this.poDate = poDate;
     }
 
-    public Long getSupplierId() {
+    public Long getQuotationId() {
+    return quotationId;
+}
+
+public void setQuotationId(Long quotationId) {
+    this.quotationId = quotationId;
+}
+
+public String getQuotationNo() {
+    return quotationNo;
+}
+
+public void setQuotationNo(String quotationNo) {
+    this.quotationNo = quotationNo;
+}
+
+    public Integer getSupplierId() {
         return supplierId;
     }
 
-    public void setSupplierId(Long supplierId) {
+    public void setSupplierId(Integer supplierId) {
         this.supplierId = supplierId;
     }
 
@@ -152,9 +168,6 @@ public class PurchaseOrderResponse {
             List<PurchaseOrderTCResponse> termsAndConditions) {
         this.termsAndConditions = termsAndConditions;
     }
-
-
-    // Medicine details response
 
     public static class PurchaseOrderDetailResponse {
 
@@ -280,9 +293,6 @@ public class PurchaseOrderResponse {
             this.amount = amount;
         }
     }
-
-
-    // Terms and Conditions response
 
     public static class PurchaseOrderTCResponse {
 
