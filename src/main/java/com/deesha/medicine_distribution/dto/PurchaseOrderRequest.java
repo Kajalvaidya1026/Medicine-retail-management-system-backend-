@@ -1,4 +1,3 @@
-
 package com.deesha.medicine_distribution.dto;
 
 import java.math.BigDecimal;
@@ -24,10 +23,11 @@ public class PurchaseOrderRequest {
 
     private String poRemarks;
 
+    private String poStatus;
+
     private Long createdBy;
 
     private List<PurchaseOrderDetailRequest> details;
-
     private List<PurchaseOrderTCRequest> termsAndConditions;
 
     public String getPoNo() {
@@ -47,7 +47,7 @@ public class PurchaseOrderRequest {
     }
 
     public Long getQuotationId() {
-    return quotationId;
+        return quotationId;
     }
 
     public void setQuotationId(Long quotationId) {
@@ -126,6 +126,14 @@ public class PurchaseOrderRequest {
         this.poRemarks = poRemarks;
     }
 
+    public String getPoStatus() {
+        return poStatus;
+    }
+
+    public void setPoStatus(String poStatus) {
+        this.poStatus = poStatus;
+    }
+
     public Long getCreatedBy() {
         return createdBy;
     }
@@ -154,6 +162,10 @@ public class PurchaseOrderRequest {
     public static class PurchaseOrderDetailRequest {
 
         private Long productId;
+
+        // NEW FIELD
+        private Long quotationDetailId;
+
         private String productName;
 
         private BigDecimal qty;
@@ -176,6 +188,16 @@ public class PurchaseOrderRequest {
 
         public void setProductId(Long productId) {
             this.productId = productId;
+        }
+
+        // NEW GETTER
+        public Long getQuotationDetailId() {
+            return quotationDetailId;
+        }
+
+        // NEW SETTER
+        public void setQuotationDetailId(Long quotationDetailId) {
+            this.quotationDetailId = quotationDetailId;
         }
 
         public String getProductName() {

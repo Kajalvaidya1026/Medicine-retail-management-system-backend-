@@ -1,4 +1,3 @@
-
 package com.deesha.medicine_distribution.model;
 
 import jakarta.persistence.*;
@@ -19,6 +18,10 @@ public class PurchaseOrderDetail {
 
     @Column(name = "ProductID", nullable = false)
     private Long productId;
+
+    // NEW: Quotation Detail Mapping
+    @Column(name = "QuotationDetailID")
+    private Long quotationDetailId;
 
     @Column(name = "ProductName", length = 255)
     private String productName;
@@ -89,6 +92,16 @@ public class PurchaseOrderDetail {
 
     public void setProductId(Long productId) {
         this.productId = productId;
+    }
+
+    // NEW: Getter
+    public Long getQuotationDetailId() {
+        return quotationDetailId;
+    }
+
+    // NEW: Setter
+    public void setQuotationDetailId(Long quotationDetailId) {
+        this.quotationDetailId = quotationDetailId;
     }
 
     public String getProductName() {

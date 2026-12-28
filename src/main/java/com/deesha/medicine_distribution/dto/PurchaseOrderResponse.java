@@ -1,4 +1,3 @@
-
 package com.deesha.medicine_distribution.dto;
 
 import java.math.BigDecimal;
@@ -29,7 +28,6 @@ public class PurchaseOrderResponse {
     private LocalDateTime createdDate;
 
     private List<PurchaseOrderDetailResponse> details;
-
     private List<PurchaseOrderTCResponse> termsAndConditions;
 
     public Long getPoId() {
@@ -57,20 +55,20 @@ public class PurchaseOrderResponse {
     }
 
     public Long getQuotationId() {
-    return quotationId;
-}
+        return quotationId;
+    }
 
-public void setQuotationId(Long quotationId) {
-    this.quotationId = quotationId;
-}
+    public void setQuotationId(Long quotationId) {
+        this.quotationId = quotationId;
+    }
 
-public String getQuotationNo() {
-    return quotationNo;
-}
+    public String getQuotationNo() {
+        return quotationNo;
+    }
 
-public void setQuotationNo(String quotationNo) {
-    this.quotationNo = quotationNo;
-}
+    public void setQuotationNo(String quotationNo) {
+        this.quotationNo = quotationNo;
+    }
 
     public Integer getSupplierId() {
         return supplierId;
@@ -156,7 +154,8 @@ public void setQuotationNo(String quotationNo) {
         return details;
     }
 
-    public void setDetails(List<PurchaseOrderDetailResponse> details) {
+    public void setDetails(
+            List<PurchaseOrderDetailResponse> details) {
         this.details = details;
     }
 
@@ -169,10 +168,16 @@ public void setQuotationNo(String quotationNo) {
         this.termsAndConditions = termsAndConditions;
     }
 
+    // Purchase Order Details
+
     public static class PurchaseOrderDetailResponse {
 
         private Long poDetailId;
         private Long productId;
+
+        // NEW FIELD
+        private Long quotationDetailId;
+
         private String productName;
 
         private BigDecimal qty;
@@ -203,6 +208,16 @@ public void setQuotationNo(String quotationNo) {
 
         public void setProductId(Long productId) {
             this.productId = productId;
+        }
+
+        // NEW GETTER
+        public Long getQuotationDetailId() {
+            return quotationDetailId;
+        }
+
+        // NEW SETTER
+        public void setQuotationDetailId(Long quotationDetailId) {
+            this.quotationDetailId = quotationDetailId;
         }
 
         public String getProductName() {
@@ -293,6 +308,8 @@ public void setQuotationNo(String quotationNo) {
             this.amount = amount;
         }
     }
+
+    // Purchase Order Terms and Conditions
 
     public static class PurchaseOrderTCResponse {
 

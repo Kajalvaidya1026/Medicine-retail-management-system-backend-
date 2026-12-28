@@ -17,6 +17,11 @@ import com.deesha.medicine_distribution.model.Companies;
 import com.deesha.medicine_distribution.repository.CompaniesRepository;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import com.deesha.medicine_distribution.model.QuotationDetail;
+import org.springframework.transaction.annotation.Isolation;
+import java.util.TreeMap;
+import java.util.Map;
 import jakarta.persistence.PersistenceContext;
 
 import org.springframework.stereotype.Service;
@@ -53,16 +58,18 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PurchaseOrderResponse savePurchaseOrder(
             PurchaseOrderRequest request) {
 
         validateRequest(request);
+        validateAvailableQuantity(request, null);
 
         PurchaseOrderMaster master = new PurchaseOrderMaster();
 
         setMasterFields(master, request);
 
-        master.setPoStatus("Draft");
+        master.setPoStatus("Submitted");
         master.setIsActive(true);
         master.setIsDeleted(false);
         master.setCreatedBy(request.getCreatedBy());
@@ -112,6 +119,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PurchaseOrderResponse updatePurchaseOrder(
             Long poId,
             PurchaseOrderRequest request) {
@@ -119,6 +127,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         validateRequest(request);
 
         PurchaseOrderMaster master = getActiveMaster(poId);
+        entityManager.refresh(master, LockModeType.PESSIMISTIC_WRITE);
+        validateAvailableQuantity(request, master);
 
         setMasterFields(master, request);
 
@@ -183,6 +193,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         master.setPoNo(request.getPoNo().trim());
         master.setPoDate(request.getPoDate());
+        master.setQuotationId(request.getQuotationId());
+        master.setQuotationNo(request.getQuotationNo());
         master.setSupplierId(request.getSupplierId());
         master.setSupplierName(request.getSupplierName());
         master.setPoRemarks(request.getPoRemarks());
@@ -306,6 +318,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
             detail.setPoId(poId);
             detail.setProductId(item.getProductId());
+            // NEW
+            detail.setQuotationDetailId(item.getQuotationDetailId());
             detail.setProductName(item.getProductName());
 
             detail.setQty(qty);
@@ -367,6 +381,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         response.setPoId(master.getPoId());
         response.setPoNo(master.getPoNo());
         response.setPoDate(master.getPoDate());
+        response.setQuotationId(master.getQuotationId());
+        response.setQuotationNo(master.getQuotationNo());
 
         response.setSupplierId(master.getSupplierId());
         response.setSupplierName(master.getSupplierName());
@@ -401,6 +417,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
             item.setPoDetailId(detail.getPoDetailId());
             item.setProductId(detail.getProductId());
+            // NEW
+            item.setQuotationDetailId(detail.getQuotationDetailId());
             item.setProductName(detail.getProductName());
 
             item.setQty(detail.getQty());
@@ -532,6 +550,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 );
             }
 
+            if (item.getQty().stripTrailingZeros().scale() > 0) {
+                throw new IllegalArgumentException("Quantity must be a whole number");
+            }
+
             if (value(item.getFreeQty()).compareTo(BigDecimal.ZERO) < 0
                     || value(item.getRate()).compareTo(BigDecimal.ZERO) < 0) {
 
@@ -566,6 +588,50 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 throw new IllegalArgumentException(
                         "Discount amount cannot be negative"
                 );
+            }
+        }
+    }
+
+    // NEW: Validate against persisted purchase orders using JPA entities.
+    private void validateAvailableQuantity(PurchaseOrderRequest request,
+                                           PurchaseOrderMaster existing) {
+        Map<Long, BigDecimal> requested = new TreeMap<>();
+        for (PurchaseOrderRequest.PurchaseOrderDetailRequest item : request.getDetails()) {
+            Long id = item.getQuotationDetailId();
+            if (id == null || id <= 0 || request.getQuotationId() == null) {
+                throw new IllegalArgumentException("Quotation detail ID is required");
+            }
+            requested.merge(id, item.getQty(), BigDecimal::add);
+        }
+        for (Long id : requested.keySet()) {
+            QuotationDetail q = entityManager.find(QuotationDetail.class, id,
+                    LockModeType.PESSIMISTIC_WRITE);
+            if (q == null || !Boolean.TRUE.equals(q.getIsActive())
+                    || Boolean.TRUE.equals(q.getIsDeleted())
+                    || !request.getQuotationId().equals(q.getQuotationId())) {
+                throw new IllegalArgumentException("Invalid quotation detail: " + id);
+            }
+            for (PurchaseOrderRequest.PurchaseOrderDetailRequest item : request.getDetails()) {
+                if (id.equals(item.getQuotationDetailId())
+                        && !item.getProductId().equals(q.getProductId())) {
+                    throw new IllegalArgumentException("Product does not match quotation");
+                }
+            }
+            BigDecimal ordered = value(detailRepository.getOrderedQuantity(id));
+            if (existing != null && List.of("Submitted", "Partially_Received", "Received")
+                    .contains(existing.getPoStatus())) {
+                for (PurchaseOrderDetail old : detailRepository.findByPoId(existing.getPoId())) {
+                    if (id.equals(old.getQuotationDetailId())
+                            && Boolean.TRUE.equals(old.getIsActive())
+                            && !Boolean.TRUE.equals(old.getIsDeleted())) {
+                        ordered = ordered.subtract(value(old.getQty()));
+                    }
+                }
+            }
+            BigDecimal remaining = value(q.getQuantity()).subtract(ordered);
+            if (requested.get(id).compareTo(remaining) > 0) {
+                throw new IllegalArgumentException("Quantity exceeds remaining quantity: "
+                        + q.getProductName() + " (" + remaining + ")");
             }
         }
     }
