@@ -2,6 +2,9 @@ package com.deesha.medicine_distribution.model;
 
 import jakarta.persistence.*;
 import lombok.ToString;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,17 +20,14 @@ public class Companies {
     @Column(name = "company_id")
     private Integer companyId;
 
-    // JOIN: companies -> enterprice_type
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "enterprise_type_id")
     private EnterpriseType enterpriseType;
 
-    // JOIN: companies -> company_address (one company, many addresses)
     @ToString.Exclude
     @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CompanyAddress> addresses = new ArrayList<>();
 
-    // JOIN: companies -> company_bank_account (one company, many accounts)
     @ToString.Exclude
     @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CompanyBankAccount> bankAccounts = new ArrayList<>();
@@ -104,7 +104,19 @@ public class Companies {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-//     Helpers keep both sides of the relationship in sync
+    // NEW: Without Quotation Supplier Product Catalog
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(
+        name = "direct_purchase_catalog",
+        columnDefinition = "JSON",
+        insertable = false,
+        updatable = false
+    )
+    private String directPurchaseCatalog;
+
+    // Relationship Helpers
+
     public void addAddress(CompanyAddress address) {
         addresses.add(address);
         address.setCompany(this);
@@ -124,6 +136,8 @@ public class Companies {
         bankAccounts.remove(account);
         account.setCompany(null);
     }
+
+    // Getters and Setters
 
     public Integer getCompanyId() {
         return companyId;
@@ -347,5 +361,11 @@ public class Companies {
 
     public void setDeletedAt(LocalDateTime deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    // NEW: Direct Purchase Catalog Getter
+
+    public String getDirectPurchaseCatalog() {
+        return directPurchaseCatalog;
     }
 }

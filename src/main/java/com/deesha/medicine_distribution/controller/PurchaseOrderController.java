@@ -12,6 +12,7 @@ import com.deesha.medicine_distribution.service.DirectPurchaseCatalogService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.deesha.medicine_distribution.dto.POApprovalRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -137,6 +138,29 @@ public class PurchaseOrderController {
         return ResponseEntity.ok(
                 purchaseOrderService
                         .getPendingPurchaseOrdersForAdmin(retailerId)
+        );
+    }
+        // APPROVE PURCHASE ORDER BY ADMIN
+
+    @PostMapping("/admin/approve/{poId}")
+    public ResponseEntity<PurchaseOrderResponse> approvePurchaseOrder(
+            @PathVariable Long poId,
+            @RequestBody POApprovalRequest request) {
+
+        return ResponseEntity.ok(
+                purchaseOrderService.approvePurchaseOrder(poId, request)
+        );
+    }
+
+    // REJECT PURCHASE ORDER BY ADMIN
+
+    @PostMapping("/admin/reject/{poId}")
+    public ResponseEntity<PurchaseOrderResponse> rejectPurchaseOrder(
+            @PathVariable Long poId,
+            @RequestBody POApprovalRequest request) {
+
+        return ResponseEntity.ok(
+                purchaseOrderService.rejectPurchaseOrder(poId, request)
         );
     }
 }
