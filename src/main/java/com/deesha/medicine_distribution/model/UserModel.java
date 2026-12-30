@@ -14,6 +14,9 @@ public class UserModel {
     @Column(name="user_id")
     private Integer userId;
 
+    @Column(name = "company_id")
+    private Integer companyId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id")
     private UserRoles role;
@@ -158,5 +161,13 @@ public class UserModel {
 
     public void setModified(LocalDateTime modified) {
         this.modified = modified;
+    }
+
+    public Integer getCompanyId() {
+    return companyId;
+    }
+
+    public void setCompanyId(Integer companyId) {
+        this.companyId = companyId;
     }
 }

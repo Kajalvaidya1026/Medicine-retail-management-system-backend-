@@ -7,7 +7,7 @@ import com.deesha.medicine_distribution.repository.UserRepository;
 import com.deesha.medicine_distribution.service.UserService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cglib.core.Local;
+//import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -61,6 +61,8 @@ public class UserServiceImpl implements UserService {
 
         loginResponse.setFlag(true);
         loginResponse.setMessage("Login Successful");
+        loginResponse.setUserId(usermodel.getUserId());
+
         if (usermodel.getRole() != null) {
     loginResponse.setRole(usermodel.getRole().getRoleName());
 }

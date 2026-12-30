@@ -19,4 +19,8 @@ public interface PurchaseOrderService {
     );
 
     void deletePurchaseOrder(Long poId);
+
+    List<PurchaseOrderResponse> getPendingPurchaseOrdersForAdmin(
+        Integer retailerId
+    );
 }

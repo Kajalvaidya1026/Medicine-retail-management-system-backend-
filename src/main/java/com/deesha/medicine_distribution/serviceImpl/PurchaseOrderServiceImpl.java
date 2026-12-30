@@ -372,6 +372,29 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         tcRepository.saveAll(terms);
     }
 
+    @Override
+@Transactional(readOnly = true)
+public List<PurchaseOrderResponse> getPendingPurchaseOrdersForAdmin(
+        Integer retailerId) {
+
+    if (retailerId == null || retailerId <= 0) {
+        throw new IllegalArgumentException(
+                "Valid Retailer ID is required."
+        );
+    }
+
+    List<PurchaseOrderMaster> pendingPOs =
+            masterRepository.findPendingPOsForAdmin(retailerId);
+
+    List<PurchaseOrderResponse> responses = new ArrayList<>();
+
+    for (PurchaseOrderMaster master : pendingPOs) {
+        responses.add(buildResponse(master));
+    }
+
+    return responses;
+}
+
     private PurchaseOrderResponse buildResponse(
             PurchaseOrderMaster master) {
 
@@ -386,6 +409,14 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         response.setSupplierId(master.getSupplierId());
         response.setSupplierName(master.getSupplierName());
+
+        response.setRetailerId(master.getRetailerId());
+
+        response.setPoSource(master.getPoSource());
+        response.setApprovalStatus(master.getApprovalStatus());
+        response.setApprovedBy(master.getApprovedBy());
+        response.setApprovedDate(master.getApprovedDate());
+        response.setApprovalRemarks(master.getApprovalRemarks());
 
         response.setPoGrossAmount(master.getPoGrossAmount());
         response.setPoDiscountAmount(master.getPoDiscountAmount());

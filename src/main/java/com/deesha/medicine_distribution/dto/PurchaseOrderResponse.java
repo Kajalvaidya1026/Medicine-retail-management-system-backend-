@@ -27,6 +27,14 @@ public class PurchaseOrderResponse {
 
     private LocalDateTime createdDate;
 
+    private Integer retailerId;
+
+private String poSource;
+private String approvalStatus;
+private Long approvedBy;
+private LocalDateTime approvedDate;
+private String approvalRemarks;
+
     private List<PurchaseOrderDetailResponse> details;
     private List<PurchaseOrderTCResponse> termsAndConditions;
 
@@ -341,4 +349,52 @@ public class PurchaseOrderResponse {
             this.tcDescription = tcDescription;
         }
     }
+
+    public Integer getRetailerId() {
+    return retailerId;
+}
+
+public void setRetailerId(Integer retailerId) {
+    this.retailerId = retailerId;
+}
+
+public String getPoSource() {
+    return poSource;
+}
+
+public void setPoSource(String poSource) {
+    this.poSource = poSource;
+}
+
+public String getApprovalStatus() {
+    return approvalStatus;
+}
+
+public void setApprovalStatus(String approvalStatus) {
+    this.approvalStatus = approvalStatus;
+}
+
+public Long getApprovedBy() {
+    return approvedBy;
+}
+
+public void setApprovedBy(Long approvedBy) {
+    this.approvedBy = approvedBy;
+}
+
+public LocalDateTime getApprovedDate() {
+    return approvedDate;
+}
+
+public void setApprovedDate(LocalDateTime approvedDate) {
+    this.approvedDate = approvedDate;
+}
+
+public String getApprovalRemarks() {
+    return approvalRemarks;
+}
+
+public void setApprovalRemarks(String approvalRemarks) {
+    this.approvalRemarks = approvalRemarks;
+}
 }

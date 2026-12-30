@@ -27,10 +27,10 @@ public class PurchaseOrderMaster {
     private String supplierName;
 
     @Column(name = "QuotationID")
-private Long quotationId;
+    private Long quotationId;
 
-@Column(name = "QuotationNo", length = 50)
-private String quotationNo;
+    @Column(name = "QuotationNo", length = 50)
+    private String quotationNo;
 
     @Column(name = "PO_GrossAmount", precision = 18, scale = 2)
     private BigDecimal poGrossAmount = BigDecimal.ZERO;
@@ -77,6 +77,24 @@ private String quotationNo;
 
     @Column(name = "DeletedDate")
     private LocalDateTime deletedDate;
+
+    @Column(name = "Approval_Status", length = 20)
+    private String approvalStatus;
+
+    @Column(name = "PO_Source", length = 20)
+    private String poSource;
+
+    @Column(name = "ApprovedBy")
+    private Long approvedBy;
+
+    @Column(name = "ApprovedDate")
+    private LocalDateTime approvedDate;
+
+    @Column(name = "ApprovalRemarks", length = 500)
+    private String approvalRemarks;
+
+    @Column(name = "RetailerID")
+    private Integer retailerId;
 
     public Long getPoId() {
         return poId;
@@ -237,17 +255,65 @@ private String quotationNo;
     
     public Long getQuotationId() {
     return quotationId;
-}
+    }
 
-public void setQuotationId(Long quotationId) {
-    this.quotationId = quotationId;
-}
+    public void setQuotationId(Long quotationId) {
+        this.quotationId = quotationId;
+    }
 
-public String getQuotationNo() {
-    return quotationNo;
-}
+    public String getQuotationNo() {
+        return quotationNo;
+    }
 
-public void setQuotationNo(String quotationNo) {
-    this.quotationNo = quotationNo;
-}
+    public void setQuotationNo(String quotationNo) {
+        this.quotationNo = quotationNo;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public String getPoSource() {
+        return poSource;
+    }
+
+    public void setPoSource(String poSource) {
+        this.poSource = poSource;
+    }
+
+    public Long getApprovedBy() {
+        return approvedBy;
+    }
+
+    public void setApprovedBy(Long approvedBy) {
+        this.approvedBy = approvedBy;
+    }
+
+    public LocalDateTime getApprovedDate() {
+        return approvedDate;
+    }
+
+    public void setApprovedDate(LocalDateTime approvedDate) {
+        this.approvedDate = approvedDate;
+    }
+
+    public String getApprovalRemarks() {
+        return approvalRemarks;
+    }
+
+    public void setApprovalRemarks(String approvalRemarks) {
+        this.approvalRemarks = approvalRemarks;
+    }
+
+    public Integer getRetailerId() {
+    return retailerId;
+    }
+
+    public void setRetailerId(Integer retailerId) {
+    this.retailerId = retailerId;
+    }
 }

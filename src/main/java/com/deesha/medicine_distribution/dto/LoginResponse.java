@@ -8,4 +8,5 @@ public class LoginResponse {
     private String message;
     private Boolean flag;
     private String role;
+    private Integer userId;
 }
