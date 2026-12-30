@@ -9,6 +9,7 @@ public interface PurchaseOrderService {
 
     PurchaseOrderResponse savePurchaseOrder(PurchaseOrderRequest request);
 
+
     PurchaseOrderResponse getPurchaseOrderById(Long poId);
 
     List<PurchaseOrderResponse> getAllPurchaseOrders();
@@ -23,4 +24,6 @@ public interface PurchaseOrderService {
     List<PurchaseOrderResponse> getPendingPurchaseOrdersForAdmin(
         Integer retailerId
     );
+
+    PurchaseOrderResponse saveDirectPurchaseOrder(PurchaseOrderRequest request);
 }

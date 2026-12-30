@@ -7,6 +7,7 @@ import java.util.List;
 
 public interface DirectPurchaseCatalogService {
 
+    // Existing methods
     List<DirectProductResponse> getProducts(String search);
 
     List<DirectSupplierResponse> getSuppliers();
@@ -14,4 +15,16 @@ public interface DirectPurchaseCatalogService {
     DirectProductResponse requireProduct(Long productId);
 
     DirectSupplierResponse requireSupplier(Integer supplierId);
+
+    // NEW: Supplier-wise Product List
+    List<DirectProductResponse> getProducts(
+            Integer supplierId,
+            String search
+    );
+
+    // NEW: Validate Supplier-wise Product
+    DirectProductResponse requireProduct(
+            Integer supplierId,
+            Long productId
+    );
 }

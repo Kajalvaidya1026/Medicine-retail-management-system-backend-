@@ -1,7 +1,8 @@
-
 package com.deesha.medicine_distribution.serviceImpl;
 
 import com.deesha.medicine_distribution.service.PurchaseOrderService;
+import com.deesha.medicine_distribution.service.DirectPurchaseCatalogService;
+import com.deesha.medicine_distribution.dto.DirectProductResponse;
 import com.deesha.medicine_distribution.dto.PurchaseOrderRequest;
 import com.deesha.medicine_distribution.dto.PurchaseOrderResponse;
 
@@ -32,6 +33,8 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 
 @Service
 @Transactional
@@ -42,6 +45,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final PurchaseOrderTCRepository tcRepository;
     private final CompaniesRepository companiesRepository;
 
+    // Used only by the separate Without Quotation save flow.
+    private final DirectPurchaseCatalogService directCatalog;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -49,12 +55,14 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         PurchaseOrderMasterRepository masterRepository,
         PurchaseOrderDetailRepository detailRepository,
         PurchaseOrderTCRepository tcRepository,
-        CompaniesRepository companiesRepository) {
+        CompaniesRepository companiesRepository,
+        DirectPurchaseCatalogService directCatalog) {
 
     this.masterRepository = masterRepository;
     this.detailRepository = detailRepository;
     this.tcRepository = tcRepository;
     this.companiesRepository = companiesRepository;
+    this.directCatalog = directCatalog;
 }
 
     @Override
@@ -86,6 +94,191 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         saveTerms(savedMaster.getPoId(), request);
 
         return buildResponse(savedMaster);
+    }
+
+    // WITHOUT QUOTATION ONLY
+    // Separate entry point: never use quotation remaining-quantity validation.
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PurchaseOrderResponse saveDirectPurchaseOrder(
+            PurchaseOrderRequest request) {
+
+        validateDirectRequest(request);
+
+        Companies supplier = companiesRepository
+                .findActiveSupplierById(request.getSupplierId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Distributor (supplier) not found or inactive"));
+
+        List<PurchaseOrderDetail> details = new ArrayList<>();
+        BigDecimal grossTotal = BigDecimal.ZERO;
+        BigDecimal discountTotal = BigDecimal.ZERO;
+        BigDecimal taxTotal = BigDecimal.ZERO;
+
+        for (PurchaseOrderRequest.PurchaseOrderDetailRequest item
+                : request.getDetails()) {
+
+            // The supplier catalog is authoritative, not the client payload.
+            DirectProductResponse product = directCatalog.requireProduct(
+                    request.getSupplierId(), item.getProductId());
+
+            PurchaseOrderDetail detail = calculateDirectDetail(
+                    product, item.getQty(), request);
+
+            details.add(detail);
+            grossTotal = grossTotal.add(detail.getGrossAmount());
+            discountTotal = discountTotal.add(detail.getDiscountAmount());
+            taxTotal = taxTotal.add(detail.getTaxAmount());
+        }
+
+        BigDecimal net = grossTotal.subtract(discountTotal).add(taxTotal);
+        // Match the existing review screen's nearest-rupee rounding.
+        BigDecimal roundedTotal = net.setScale(0, RoundingMode.HALF_UP);
+        BigDecimal roundOff = roundedTotal.subtract(net);
+
+        PurchaseOrderMaster master = new PurchaseOrderMaster();
+        master.setPoNo(request.getPoNo().trim());
+        master.setPoDate(request.getPoDate());
+        master.setQuotationId(null);
+        master.setQuotationNo(null);
+        master.setSupplierId(supplier.getCompanyId());
+        master.setSupplierName(supplier.getCompanyName());
+        master.setPoRemarks(request.getPoRemarks());
+
+        master.setPoGrossAmount(grossTotal);
+        master.setPoDiscountAmount(discountTotal);
+        master.setPoTaxAmount(taxTotal);
+        master.setPoRoundOff(roundOff);
+        master.setPoTotalAmount(roundedTotal.setScale(2));
+
+        master.setPoStatus("Submitted");
+        master.setIsActive(true);
+        master.setIsDeleted(false);
+        master.setCreatedBy(request.getCreatedBy());
+
+        PurchaseOrderMaster savedMaster = masterRepository.save(master);
+        entityManager.flush();
+        entityManager.refresh(savedMaster);
+
+        for (PurchaseOrderDetail detail : details) {
+            detail.setPoId(savedMaster.getPoId());
+        }
+
+        detailRepository.saveAll(details);
+        saveTerms(savedMaster.getPoId(), request);
+
+        return buildResponse(savedMaster);
+    }
+
+    private void validateDirectRequest(PurchaseOrderRequest request) {
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Purchase Order request cannot be empty");
+        }
+        if (request.getPoNo() == null || request.getPoNo().trim().isEmpty()) {
+            throw new IllegalArgumentException("Purchase Order number is required");
+        }
+        if (request.getPoDate() == null) {
+            throw new IllegalArgumentException("Purchase Order date is required");
+        }
+        if (request.getSupplierId() == null || request.getSupplierId() <= 0) {
+            throw new IllegalArgumentException("Valid Distributor ID is required");
+        }
+        if (request.getQuotationId() != null
+                || (request.getQuotationNo() != null
+                    && !request.getQuotationNo().isBlank())) {
+            throw new IllegalArgumentException(
+                    "Without Quotation orders must not reference a quotation");
+        }
+        if (request.getDetails() == null || request.getDetails().isEmpty()) {
+            throw new IllegalArgumentException("At least one medicine is required");
+        }
+
+        Set<Long> selectedProducts = new HashSet<>();
+
+        for (PurchaseOrderRequest.PurchaseOrderDetailRequest item
+                : request.getDetails()) {
+
+            if (item == null || item.getProductId() == null
+                    || item.getProductId() <= 0) {
+                throw new IllegalArgumentException("Valid Product ID is required");
+            }
+            if (item.getQuotationDetailId() != null) {
+                throw new IllegalArgumentException(
+                        "Without Quotation orders must not reference quotation details");
+            }
+            BigDecimal qty = item.getQty();
+            if (qty == null || qty.signum() <= 0
+                    || qty.stripTrailingZeros().scale() > 0) {
+                throw new IllegalArgumentException(
+                        "Medicine quantity must be a positive whole number");
+            }
+            if (!selectedProducts.add(item.getProductId())) {
+                throw new IllegalArgumentException(
+                        "Duplicate medicine: combine its purchase quantity");
+            }
+        }
+    }
+
+    private PurchaseOrderDetail calculateDirectDetail(
+            DirectProductResponse product,
+            BigDecimal qty,
+            PurchaseOrderRequest request) {
+
+        BigDecimal rate = product.purchaseRate().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal gstPercent = value(product.gstPercent());
+
+        if (rate.signum() <= 0 || gstPercent.signum() < 0
+                || gstPercent.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalStateException("Invalid supplier rate or product GST");
+        }
+
+        // Choose the discount slab with the highest qualifying minimum quantity.
+        int highestMinQty = 0;
+        BigDecimal discountPercent = BigDecimal.ZERO;
+        if (product.discountSlabs() != null) {
+            for (DirectProductResponse.DiscountSlab slab : product.discountSlabs()) {
+                if (slab.minQty() > highestMinQty
+                        && qty.compareTo(BigDecimal.valueOf(slab.minQty())) >= 0) {
+                    highestMinQty = slab.minQty();
+                    discountPercent = slab.percent();
+                }
+            }
+        }
+
+        BigDecimal freeQty = BigDecimal.ZERO;
+        if (product.buyQty() > 0 && product.freeQty() > 0) {
+            freeQty = qty.divideToIntegralValue(BigDecimal.valueOf(product.buyQty()))
+                    .multiply(BigDecimal.valueOf(product.freeQty()));
+        }
+
+        BigDecimal lineGross = qty.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal lineDiscount = lineGross.multiply(discountPercent)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        BigDecimal taxable = lineGross.subtract(lineDiscount);
+        BigDecimal tax = taxable.multiply(gstPercent)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
+        PurchaseOrderDetail detail = new PurchaseOrderDetail();
+        detail.setProductId(product.productId());
+        detail.setQuotationDetailId(null);
+        detail.setProductName(product.productName());
+        detail.setQty(qty);
+        detail.setFreeQty(freeQty);
+        detail.setRate(rate);
+        detail.setDiscountPercent(discountPercent);
+        detail.setDiscountAmount(lineDiscount);
+        detail.setGrossAmount(lineGross);
+        detail.setTaxableAmount(taxable);
+        detail.setGstPercent(gstPercent);
+        detail.setTaxAmount(tax);
+        detail.setAmount(taxable.add(tax));
+        detail.setIsActive(true);
+        detail.setIsDeleted(false);
+        detail.setCreatedBy(request.getCreatedBy());
+
+        return detail;
     }
 
     @Override
