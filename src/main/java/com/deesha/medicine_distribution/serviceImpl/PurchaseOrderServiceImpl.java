@@ -13,12 +13,16 @@ import com.deesha.medicine_distribution.repository.PurchaseOrderMasterRepository
 import com.deesha.medicine_distribution.repository.PurchaseOrderDetailRepository;
 import com.deesha.medicine_distribution.repository.PurchaseOrderTCRepository;
 
-import com.deesha.medicine_distribution.model.Companies;
 import com.deesha.medicine_distribution.repository.CompaniesRepository;
+import com.deesha.medicine_distribution.repository.UserRepository;
+import com.deesha.medicine_distribution.dto.POApprovalRequest;
+
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import com.deesha.medicine_distribution.model.QuotationDetail;
+import com.deesha.medicine_distribution.model.UserModel;
+
 import org.springframework.transaction.annotation.Isolation;
 import java.util.TreeMap;
 import java.util.Map;
@@ -26,6 +30,7 @@ import jakarta.persistence.PersistenceContext;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -41,20 +46,23 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final PurchaseOrderDetailRepository detailRepository;
     private final PurchaseOrderTCRepository tcRepository;
     private final CompaniesRepository companiesRepository;
+    private final UserRepository userRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
 
-   public PurchaseOrderServiceImpl(
+  public PurchaseOrderServiceImpl(
         PurchaseOrderMasterRepository masterRepository,
         PurchaseOrderDetailRepository detailRepository,
         PurchaseOrderTCRepository tcRepository,
-        CompaniesRepository companiesRepository) {
+        CompaniesRepository companiesRepository,
+        UserRepository userRepository) {
 
     this.masterRepository = masterRepository;
     this.detailRepository = detailRepository;
     this.tcRepository = tcRepository;
     this.companiesRepository = companiesRepository;
+    this.userRepository = userRepository;
 }
 
     @Override
@@ -395,6 +403,93 @@ public List<PurchaseOrderResponse> getPendingPurchaseOrdersForAdmin(
     return responses;
 }
 
+        @Override
+public PurchaseOrderResponse approvePurchaseOrder(
+        Long poId,
+        POApprovalRequest request) {
+
+    return processPurchaseOrderApproval(poId, request, true);
+}
+
+@Override
+public PurchaseOrderResponse rejectPurchaseOrder(
+        Long poId,
+        POApprovalRequest request) {
+
+    return processPurchaseOrderApproval(poId, request, false);
+}
+
+private PurchaseOrderResponse processPurchaseOrderApproval(
+        Long poId,
+        POApprovalRequest request,
+        boolean approve) {
+
+    if (poId == null || poId <= 0) {
+        throw new IllegalArgumentException("Valid PO ID is required");
+    }
+
+    if (request == null) {
+        throw new IllegalArgumentException("Approval request is required");
+    }
+
+    if (!approve &&
+            (request.getRemarks() == null ||
+             request.getRemarks().trim().isEmpty())) {
+        throw new IllegalArgumentException(
+                "Remarks are required when rejecting a Purchase Order"
+        );
+    }
+
+    PurchaseOrderMaster master = entityManager.find(
+            PurchaseOrderMaster.class,
+            poId,
+            LockModeType.PESSIMISTIC_WRITE
+    );
+
+    if (master == null) {
+        throw new RuntimeException("Purchase Order not found");
+    }
+
+    if (!Boolean.TRUE.equals(master.getIsActive())
+            || Boolean.TRUE.equals(master.getIsDeleted())) {
+        throw new RuntimeException(
+                "Purchase Order is inactive or deleted"
+        );
+    }
+
+    if (!"Pending".equalsIgnoreCase(master.getApprovalStatus())) {
+        throw new RuntimeException(
+                "Purchase Order is not pending for approval"
+        );
+    }
+
+    if (!"Draft".equalsIgnoreCase(master.getPoStatus())) {
+        throw new RuntimeException(
+                "Only Draft Purchase Orders can be approved or rejected"
+        );
+    }
+
+    UserModel admin = validateAdminForPurchaseOrder(
+            request.getAdminUserId(),
+            master
+    );
+
+    master.setApprovedBy(admin.getUserId().longValue());
+    master.setApprovedDate(LocalDateTime.now());
+    master.setApprovalRemarks(request.getRemarks());
+
+    if (approve) {
+        master.setApprovalStatus("Approved");
+        master.setPoStatus("Submitted");
+    } else {
+        master.setApprovalStatus("Rejected");
+    }
+
+    PurchaseOrderMaster savedMaster = masterRepository.save(master);
+
+    return buildResponse(savedMaster);
+}
+
     private PurchaseOrderResponse buildResponse(
             PurchaseOrderMaster master) {
 
@@ -671,4 +766,40 @@ public List<PurchaseOrderResponse> getPendingPurchaseOrdersForAdmin(
 
         return amount == null ? BigDecimal.ZERO : amount;
     }
+
+    private UserModel validateAdminForPurchaseOrder(
+        Integer adminUserId,
+        PurchaseOrderMaster master) {
+
+    if (adminUserId == null || adminUserId <= 0) {
+        throw new RuntimeException("Valid Admin User ID is required");
+    }
+
+    UserModel admin = userRepository.findById(adminUserId)
+            .orElseThrow(() ->
+                    new RuntimeException("Admin user not found"));
+
+    if (!Boolean.TRUE.equals(admin.getIsActive())) {
+        throw new RuntimeException("Admin user is inactive");
+    }
+
+    if (admin.getRole() == null) {
+        throw new RuntimeException("User role not assigned");
+    }
+
+    if (!Boolean.TRUE.equals(admin.getRole().getActive())) {
+        throw new RuntimeException("Admin role is inactive");
+    }
+
+    if (!"ADMIN".equalsIgnoreCase(admin.getRole().getRoleName())) {
+        throw new RuntimeException("Only Admin can approve or reject Purchase Orders");
+    }
+
+    if (admin.getCompanyId() == null
+            || !admin.getCompanyId().equals(master.getRetailerId())) {
+        throw new RuntimeException("Admin does not belong to this retailer");
+    }
+
+    return admin;
+}
 }

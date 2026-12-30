@@ -2,6 +2,7 @@ package com.deesha.medicine_distribution.service;
 
 import com.deesha.medicine_distribution.dto.PurchaseOrderRequest;
 import com.deesha.medicine_distribution.dto.PurchaseOrderResponse;
+import com.deesha.medicine_distribution.dto.POApprovalRequest;
 
 import java.util.List;
 
@@ -23,4 +24,13 @@ public interface PurchaseOrderService {
     List<PurchaseOrderResponse> getPendingPurchaseOrdersForAdmin(
         Integer retailerId
     );
+    PurchaseOrderResponse approvePurchaseOrder(
+        Long poId,
+        POApprovalRequest request
+);
+
+PurchaseOrderResponse rejectPurchaseOrder(
+        Long poId,
+        POApprovalRequest request
+);
 }
